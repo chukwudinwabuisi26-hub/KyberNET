@@ -4,11 +4,37 @@
         <TargetFrameworks>net10.0;netstandard2.1</TargetFrameworks>
     </PropertyGroup>
 
+    <PropertyGroup>
+        <PackageId>KyberNET</PackageId>
+        <Version>1.0.0</Version>
+        <Authors>Mircea Melinte</Authors>
+        <Description>Pure cross-platform C# implementation of ML-KEM (FIPS 203), the post-quantum key encapsulation mechanism based on CRYSTALS-Kyber</Description>
+        <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+        <PackageProjectUrl>https://github.com/MirceaMelinte/KyberNET</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/MirceaMelinte/KyberNET</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <PackageTags>ml-kem;kyber;post-quantum;cryptography;fips-203;pqc;kem;crystals-kyber;lattice;nist;key-encapsulation;encryption</PackageTags>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <Copyright>Copyright (c) Mircea Melinte</Copyright>
+        <PublishRepositoryUrl>true</PublishRepositoryUrl>
+        <EmbedUntrackedSources>true</EmbedUntrackedSources>
+        <IncludeSymbols>true</IncludeSymbols>
+        <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    </PropertyGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="KyberNET.Testing.Unit" />
         <InternalsVisibleTo Include="KyberNET.Testing.Integration" />
         <InternalsVisibleTo Include="KyberNET.Testing.Benchmark" />
         <InternalsVisibleTo Include="KyberNET.Testing.Kat" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Include="../../README.md" Pack="true" PackagePath="/" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
     </ItemGroup>
 
 </Project>
