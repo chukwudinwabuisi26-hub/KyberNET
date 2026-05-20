@@ -4,11 +4,7 @@ using Constants;
 
 internal static class ModMath
 {
-    /// <summary>
-    /// Maps <paramref name="n"/> into [0, 2 · Q]
-    /// Simple multiply-shift-subtract formula
-    /// </summary>
-    /// <param name="n">|n| is assumed to be < 2^26 · Q </param>
+    // maps n into [0, 2 · Q] using multiply-shift-subtract, |n| assumed < 2^26 · Q
     public static int BarrettReduce(int n)
     {
         var q = (n * KyberConstants.BARRETT_APPROX) >> 26;
@@ -16,9 +12,7 @@ internal static class ModMath
         return result == KyberConstants.Q ? 0 : result;
     }
 
-    /// <summary>
-    /// Lazy Montgomery reduction algorithm using the "low 16 bits trick"
-    /// </summary>
+    // lazy Montgomery reduction using the "low 16 bits trick"
     public static int MontgomeryReduce(int t)
     {
         unchecked // to match overflow semantics from the spec
@@ -30,22 +24,12 @@ internal static class ModMath
         }
     }
 
-    /// <summary>
-    /// Converts a valid integer into the Montgomery form
-    /// </summary>
-    /// <returns>aR mod Q</returns>
+    // converts a valid integer into Montgomery form; returns aR mod Q
     public static int ToMontgomeryForm(int a) => MontgomeryReduce(a * KyberConstants.MONT_R2);
 
-    /// <summary>
-    /// Single montgomery multiplication of 2 32-bit integers
-    /// </summary>
-    /// <returns>abR^(-1) mod Q</returns>
+    // single Montgomery multiplication of 2 32-bit integers; returns abR^(-1) mod Q
     public static int ProductOf(int a, int b) => MontgomeryReduce(a * b);
 
-    /// <summary>
-    /// 26-bit Barrett shortcut
-    /// Checks if <paramref name="n"/> is already reduced, in other words is in range [0, Q)
-    /// Used during key parsing to reject invalid coefficients
-    /// </summary>
+    // 26-bit Barrett shortcut: checks if n is already in range [0, Q)
     public static bool IsModuloOfQ(int n) => ((n * KyberConstants.BARRETT_APPROX) >> 26) == 0;
 }

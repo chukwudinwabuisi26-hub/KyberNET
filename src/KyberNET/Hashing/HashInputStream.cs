@@ -4,10 +4,10 @@ internal sealed class HashInputStream
 {
     private KeccakParameter PARAMETER { get; }
 
-    private FlexiByte SUFFIX => PARAMETER.SUFFIX;
+    private PaddingSuffix SUFFIX => PARAMETER.SUFFIX;
 
     private readonly long[][] state = KeccakHash.NewState();
-    private readonly SplitByteArray buffer;
+    private readonly KeccakStateBuffer buffer;
 
     private readonly int maxOutputLength;
 
@@ -17,7 +17,9 @@ internal sealed class HashInputStream
     internal HashInputStream(KeccakParameter parameter, int maxOutputLength)
     {
         PARAMETER = parameter;
-        buffer = new SplitByteArray(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
+        
+        buffer = new KeccakStateBuffer(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
+        
         this.maxOutputLength = maxOutputLength;
     }
 

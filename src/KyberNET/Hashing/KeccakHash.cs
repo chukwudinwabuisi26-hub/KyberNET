@@ -2,14 +2,12 @@ namespace KyberNET.Hashing;
 
 internal static class KeccakHash
 {
-    /// <summary>
-    /// Absorb pre-chunked input (SplitByteArray view per chunk) + padding into state
-    /// </summary>
+    // absorb pre-chunked input (KeccakStateBuffer view per chunk) + padding into state
     public static void GenerateDirect(
         KeccakParameter parameter,
         (byte[][] chunks, int lastChunkUsed) input,
-        FlexiByte suffix,
-        SplitByteArray stateBuffer,
+        PaddingSuffix suffix,
+        KeccakStateBuffer stateBuffer,
         long[][] state)
     {
         var addAnother = input.lastChunkUsed == parameter.BYTERATE;
@@ -43,16 +41,14 @@ internal static class KeccakHash
         }
     }
 
-    /// <summary>
-    /// Squeezes output bytes after GenerateDirect
-    /// </summary>
+    // squeezes output bytes after GenerateDirect
     public static byte[] GenerateDirectOutput(
         KeccakParameter parameter,
         int length,
         (byte[][] chunks, int lastChunkUsed) input,
-        FlexiByte suffix)
+        PaddingSuffix suffix)
     {
-        var stateBuffer = new SplitByteArray(new byte[parameter.BYTERATE], new byte[200 - parameter.BYTERATE]);
+        var stateBuffer = new KeccakStateBuffer(new byte[parameter.BYTERATE], new byte[200 - parameter.BYTERATE]);
         var state = NewState();
 
         GenerateDirect(parameter, input, suffix, stateBuffer, state);

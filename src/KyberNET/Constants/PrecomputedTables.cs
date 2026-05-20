@@ -2,9 +2,7 @@
 
 internal static class PrecomputedTables
 {
-    /// <summary>
-    /// Precalculated (Zeta) values according to formula <code>17^reverse_bits(n) mod Q</code>, then converted to Montgomery Form
-    /// </summary>
+    // precalculated zeta values: 17^reverse_bits(n) mod Q, in Montgomery form
     public static readonly ReadOnlyMemory<int> Zetas = new int[]
     {
         1, 2571, 2970, 1812, 1493, 1422, 287, 202,
@@ -25,9 +23,7 @@ internal static class PrecomputedTables
         3221, 3021, 996, 991, 958, 1869, 1522, 1628
     };
 
-    /// <summary>
-    /// Precalculated (Gamma) values according to formula <code>17^reverse_bits(n) mod Q</code>, then converted to Montgomery Form
-    /// </summary>
+    // precalculated gamma values: 17^reverse_bits(n) mod Q, in Montgomery form
     public static readonly ReadOnlyMemory<int> Gammas = new int[]
     {
         2226, 1103, 430, 2899, 555, 2774, 843, 2486,

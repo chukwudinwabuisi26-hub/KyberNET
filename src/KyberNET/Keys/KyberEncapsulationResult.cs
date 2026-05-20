@@ -33,6 +33,7 @@ public sealed class KyberEncapsulationResult
     /// Copies the shared secret key into the destination span.
     /// The span must be at least 32 bytes long.
     /// </summary>
+    /// <param name="destination">The destination span to copy the shared secret into</param>
     public void CopySharedSecretTo(Span<byte> destination) => sharedSecretKey.AsSpan().CopyTo(destination);
 
     /// <summary>
@@ -47,12 +48,13 @@ public sealed class KyberEncapsulationResult
         CipherText = cipherText;
     }
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (!disposed)
         {
             Array.Clear(sharedSecretKey, 0, sharedSecretKey.Length);
-            
+
             disposed = true;
         }
     }

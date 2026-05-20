@@ -18,12 +18,13 @@ public sealed class KyberKEMKeyPair(KyberEncapsulationKey encapsulationKey, Kybe
     /// </summary>
     public KyberDecapsulationKey DecapsulationKey { get; } = decapsulationKey;
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (!disposed)
         {
             DecapsulationKey.Dispose();
-            
+
             disposed = true;
         }
     }

@@ -73,6 +73,7 @@ public sealed class KyberDecapsulationKey
     /// Writes the serialized key bytes into the destination span.
     /// The span must be at least <see cref="KyberParameter.DecapsulationKeyLength"/> bytes long.
     /// </summary>
+    /// <param name="destination">The destination span to write key bytes into</param>
     public void WriteTo(Span<byte> destination)
     {
         var offset = 0;
@@ -92,17 +93,23 @@ public sealed class KyberDecapsulationKey
     /// <summary>
     /// Performs ML-KEM decapsulation, recovering the shared secret from a ciphertext
     /// </summary>
+    /// <param name="cipherText">The ciphertext to decapsulate</param>
+    /// <returns>The recovered shared secret key</returns>
     public byte[] Decapsulate(KyberCipherText cipherText) => KyberAgreement.Decapsulate(this, cipherText);
 
     /// <summary>
-    /// Deserializes a decapsulation key from its byte representation.
+    /// Deserializes a decapsulation key from its byte representation
     /// </summary>
+    /// <param name="bytes">The serialized decapsulation key bytes</param>
+    /// <returns>The deserialized decapsulation key</returns>
     public static KyberDecapsulationKey FromBytes(byte[] bytes)
         => FromBytes(bytes.AsSpan());
 
     /// <summary>
-    /// Deserializes a decapsulation key from its byte representation.
+    /// Deserializes a decapsulation key from its byte representation
     /// </summary>
+    /// <param name="bytes">The serialized decapsulation key bytes</param>
+    /// <returns>The deserialized decapsulation key</returns>
     public static KyberDecapsulationKey FromBytes(ReadOnlySpan<byte> bytes)
     {
         var parameter = KyberParameter.FindByDecapsulationKeySize(bytes.Length);
@@ -123,15 +130,16 @@ public sealed class KyberDecapsulationKey
         return new KyberDecapsulationKey(decryptionKey, encryptionKey, hash, randomSeed);
     }
 
+    /// <inheritdoc />
     public void Dispose()
     {
         if (!disposed)
         {
             Array.Clear(Hash, 0, Hash.Length);
             Array.Clear(RandomSeed, 0, RandomSeed.Length);
-            
+
             Key.Dispose();
-            
+
             disposed = true;
         }
     }

@@ -1,15 +1,11 @@
 namespace KyberNET.Infrastructure;
 
-/// <summary>
-/// Bit <-> byte marshalling to be used by the Kyber encoder/decoder
-/// </summary>
+// bit <-> byte marshalling to be used by the Kyber encoder/decoder
 internal static class BitOps
 {
     public static int ToInt(this bool b) => b ? 1 : 0;
 
-    /// <summary>
-    /// Packs a bool array (least significant bit first) into a byte array
-    /// </summary>
+    // uacks a bool array (least significant bit first) into a byte array
     public static byte[] BitsToBytes(bool[] bits)
     {
         var bytes = new byte[bits.Length >> 3];
@@ -31,9 +27,7 @@ internal static class BitOps
         return bytes;
     }
 
-    /// <summary>
-    /// Unpacks a byte array into a bool array (least significant bit first)
-    /// </summary>
+    // unpacks a byte array into a bool array (least significant bit first)
     public static bool[] BytesToBits(ReadOnlySpan<byte> bytes)
     {
         var bits = new bool[bytes.Length << 3];

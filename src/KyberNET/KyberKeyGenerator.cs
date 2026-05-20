@@ -13,6 +13,9 @@ public static class KyberKeyGenerator
     /// <summary>
     /// Generates a new ML-KEM key pair for the specified parameter set
     /// </summary>
+    /// <param name="parameter">The ML-KEM parameter set to generate keys for</param>
+    /// <param name="randomProvider">Optional random provider; uses system default if null</param>
+    /// <returns>A new key pair containing the encapsulation and decapsulation keys</returns>
     public static KyberKEMKeyPair Generate(KyberParameter parameter, IRandomProvider? randomProvider = null)
     {
         var randomSeed = new byte[KyberConstants.N_BYTES];

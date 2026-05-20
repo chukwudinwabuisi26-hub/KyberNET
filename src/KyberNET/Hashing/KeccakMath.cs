@@ -2,10 +2,8 @@ namespace KyberNET.Hashing;
 
 internal static class KeccakMath
 {
-    /// <summary>
-    /// Direct padding for the last absorbing block
-    /// </summary>
-    public static void Pad10n1Direct(byte[] bytes, int offset, FlexiByte suffix)
+    // direct padding for the last absorbing block
+    public static void Pad10n1Direct(byte[] bytes, int offset, PaddingSuffix suffix)
     {
         // set first padding byte (suffix + 01 after its bitIndex)
         bytes[offset] = (byte)(suffix.ToByte() | (1 << (suffix.BitIndex + 1)));
@@ -14,10 +12,8 @@ internal static class KeccakMath
         bytes[^1] = (byte)(bytes[^1] | 0x80);
     }
 
-    /// <summary>
-    /// Convert SplitByteArray segment (up to 'except' bytes) into lanes
-    /// </summary>
-    public static long GetLongAt(SplitByteArray source, int x, int y, int except)
+    // convert KeccakStateBuffer segment (up to 'except' bytes) into lanes
+    public static long GetLongAt(KeccakStateBuffer source, int x, int y, int except)
     {
         var offset = ((x + (5 * y)) << 3);
         if (offset + 7 > except) return 0L;
@@ -33,10 +29,8 @@ internal static class KeccakMath
             ((long)source[offset + 7] << 56);
     }
 
-    /// <summary>
-    /// Write lanes into bytes (little-endian), whole 200B view
-    /// </summary>
-    public static void DirectMatrixToBytes(long[][] matrix, SplitByteArray destination)
+    // write lanes into bytes (little-endian), whole 200B view
+    public static void DirectMatrixToBytes(long[][] matrix, KeccakStateBuffer destination)
     {
         for (var x = 0; x < 5; x++)
         {
@@ -47,9 +41,7 @@ internal static class KeccakMath
         }
     }
 
-    /// <summary>
-    /// 24-round Keccak-f[1600] permutation, in-place, optimized structure
-    /// </summary>
+    // 24-round Keccak-f[1600] permutation, in-place
     public static void DirectPermute(long[][] state)
     {
         for (var i = 0; i < 24; i++)
@@ -152,7 +144,7 @@ internal static class KeccakMath
         }
     }
 
-    private static void DirectLongToBytes(long value, SplitByteArray destination, int offset)
+    private static void DirectLongToBytes(long value, KeccakStateBuffer destination, int offset)
     {
         if (offset + 7 >= destination.Size)
         {

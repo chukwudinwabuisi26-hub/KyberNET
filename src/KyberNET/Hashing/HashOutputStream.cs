@@ -5,7 +5,7 @@ internal class HashOutputStream
     private KeccakParameter PARAMETER { get; }
 
     private readonly long[][] state;
-    private readonly SplitByteArray stateBuffer;
+    private readonly KeccakStateBuffer stateBuffer;
 
     private readonly bool squeezable;
     private readonly int maxOutputLength; // enforced only when !squeezable
@@ -18,13 +18,13 @@ internal class HashOutputStream
 
     internal HashOutputStream(
         KeccakParameter parameter,
-        FlexiByte suffix,
+        PaddingSuffix suffix,
         (byte[][] chunks, int lastChunkUsed) inputChunks,
         int maxOutputLength)
     {
         PARAMETER = parameter;
         state = KeccakHash.NewState();
-        stateBuffer = new SplitByteArray(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
+        stateBuffer = new KeccakStateBuffer(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
         this.maxOutputLength = maxOutputLength;
         squeezable = IsSqueezable(parameter);
 
@@ -38,7 +38,7 @@ internal class HashOutputStream
     {
         PARAMETER = parameter;
         state = completedState;
-        stateBuffer = new SplitByteArray(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
+        stateBuffer = new KeccakStateBuffer(new byte[PARAMETER.BYTERATE], new byte[200 - PARAMETER.BYTERATE]);
         KeccakMath.DirectMatrixToBytes(state, stateBuffer);
         this.maxOutputLength = maxOutputLength;
         squeezable = IsSqueezable(parameter);

@@ -2,14 +2,14 @@ namespace KyberNET.Hashing;
 
 using Exceptions;
 
-internal sealed class UniversalDigestor
+internal sealed class AbsorbBuffer
 {
     private readonly int initialCapacity;
     private readonly List<byte[]> storage = [];
     private byte[] buffer;
     private int position;
 
-    public UniversalDigestor(int initialCapacity)
+    public AbsorbBuffer(int initialCapacity)
     {
         if (initialCapacity <= 0)
         {

@@ -46,11 +46,14 @@ public sealed class KyberEncapsulationKey
     /// Writes the serialized key bytes into the destination span.
     /// The span must be at least <see cref="KyberParameter.EncapsulationKeyLength"/> bytes long.
     /// </summary>
+    /// <param name="destination">The destination span to write key bytes into</param>
     public void WriteTo(Span<byte> destination) => Key.WriteTo(destination);
 
     /// <summary>
     /// Performs ML-KEM encapsulation, producing a shared secret and ciphertext
     /// </summary>
+    /// <param name="randomProvider">Optional random provider; uses system default if null</param>
+    /// <returns>The encapsulation result containing the shared secret and ciphertext</returns>
     public KyberEncapsulationResult Encapsulate(IRandomProvider? randomProvider = null)
     {
         var plainText = new byte[KyberConstants.N_BYTES];
@@ -64,10 +67,14 @@ public sealed class KyberEncapsulationKey
     /// <summary>
     /// Deserializes an encapsulation key from its byte representation
     /// </summary>
+    /// <param name="bytes">The serialized encapsulation key bytes</param>
+    /// <returns>The deserialized encapsulation key</returns>
     public static KyberEncapsulationKey FromBytes(byte[] bytes) => new(KyberEncryptionKey.FromBytes(bytes));
 
     /// <summary>
     /// Deserializes an encapsulation key from its byte representation
     /// </summary>
+    /// <param name="bytes">The serialized encapsulation key bytes</param>
+    /// <returns>The deserialized encapsulation key</returns>
     public static KyberEncapsulationKey FromBytes(ReadOnlySpan<byte> bytes) => new(KyberEncryptionKey.FromBytes(bytes));
 }

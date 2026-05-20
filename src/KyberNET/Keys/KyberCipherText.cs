@@ -54,6 +54,7 @@ public sealed class KyberCipherText : IEquatable<KyberCipherText>
     /// Writes the serialized ciphertext bytes into the destination span.
     /// The span must be at least <see cref="KyberParameter.CiphertextLength"/> bytes long.
     /// </summary>
+    /// <param name="destination">The destination span to write ciphertext bytes into</param>
     public void WriteTo(Span<byte> destination)
     {
         EncodedCoefficients.AsSpan().CopyTo(destination);
@@ -64,12 +65,15 @@ public sealed class KyberCipherText : IEquatable<KyberCipherText>
     /// Decapsulates this ciphertext and recovers the shared secret key.
     /// Equivalent to <see cref="KyberDecapsulationKey.Decapsulate"/>.
     /// </summary>
+    /// <param name="decapsulationKey">The private decapsulation key</param>
+    /// <returns>The recovered shared secret key</returns>
     public byte[] Decapsulate(KyberDecapsulationKey decapsulationKey)
         => KyberAgreement.Decapsulate(decapsulationKey, this);
 
     /// <summary>
     /// Creates a deep copy of this ciphertext
     /// </summary>
+    /// <returns>A new ciphertext instance with the same data</returns>
     public KyberCipherText Copy()
         => new(Parameter, EncodedCoefficients, EncodedTerms);
 
@@ -126,12 +130,16 @@ public sealed class KyberCipherText : IEquatable<KyberCipherText>
     /// <summary>
     /// Deserializes a ciphertext from byte representation
     /// </summary>
+    /// <param name="bytes">The serialized ciphertext bytes</param>
+    /// <returns>The deserialized ciphertext</returns>
     public static KyberCipherText FromBytes(byte[] bytes)
         => FromBytes(bytes.AsSpan());
 
     /// <summary>
     /// Deserializes a ciphertext from byte representation
     /// </summary>
+    /// <param name="bytes">The serialized ciphertext bytes</param>
+    /// <returns>The deserialized ciphertext</returns>
     public static KyberCipherText FromBytes(ReadOnlySpan<byte> bytes)
     {
         var parameter = KyberParameter.FindByCipherTextSize(bytes.Length);

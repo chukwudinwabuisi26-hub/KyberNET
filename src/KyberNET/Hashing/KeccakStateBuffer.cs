@@ -1,6 +1,6 @@
 namespace KyberNET.Hashing;
 
-internal sealed class SplitByteArray(byte[] a, byte[] b)
+internal sealed class KeccakStateBuffer(byte[] a, byte[] b)
 {
     public byte[] A { get; set; } = a;
 

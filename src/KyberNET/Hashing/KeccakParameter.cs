@@ -2,7 +2,7 @@ namespace KyberNET.Hashing;
 
 internal sealed class KeccakParameter
 {
-    private KeccakParameter(int minLength, int maxLength, int bitrate, int capacity, FlexiByte suffix)
+    private KeccakParameter(int minLength, int maxLength, int bitrate, int capacity, PaddingSuffix suffix)
     {
         MIN_LENGTH = minLength;
         MAX_LENGTH = maxLength;
@@ -20,7 +20,7 @@ internal sealed class KeccakParameter
 
     public int CAPACITY { get; }
 
-    public FlexiByte SUFFIX { get; }
+    public PaddingSuffix SUFFIX { get; }
 
     public int BYTERATE { get; }
 
@@ -29,7 +29,7 @@ internal sealed class KeccakParameter
         maxLength: 0,
         bitrate: 1344,
         capacity: 256,
-        suffix: new FlexiByte(0b1111, 3)
+        suffix: new PaddingSuffix(0b1111, 3)
     );
 
     public static readonly KeccakParameter SHAKE_256 = new(
@@ -37,7 +37,7 @@ internal sealed class KeccakParameter
         maxLength: 0,
         bitrate: 1088,
         capacity: 512,
-        suffix: new FlexiByte(0b1111, 3)
+        suffix: new PaddingSuffix(0b1111, 3)
     );
 
     public static readonly KeccakParameter SHA3_256 = new(
@@ -45,7 +45,7 @@ internal sealed class KeccakParameter
         maxLength: 256,
         bitrate: 1088,
         capacity: 512,
-        suffix: new FlexiByte(0b10, 1)
+        suffix: new PaddingSuffix(0b10, 1)
     );
 
     public static readonly KeccakParameter SHA3_512 = new(
@@ -53,6 +53,6 @@ internal sealed class KeccakParameter
         maxLength: 512,
         bitrate: 576,
         capacity: 1024,
-        suffix: new FlexiByte(0b10, 1)
+        suffix: new PaddingSuffix(0b10, 1)
     );
 }

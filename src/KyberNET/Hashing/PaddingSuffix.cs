@@ -1,6 +1,6 @@
 namespace KyberNET.Hashing;
 
-internal readonly struct FlexiByte(byte value, int bitIndex)
+internal readonly struct PaddingSuffix(byte value, int bitIndex)
     : IComparable<byte>
 {
     private byte Byte { get; } = value;
@@ -11,7 +11,7 @@ internal readonly struct FlexiByte(byte value, int bitIndex)
 
     public int CompareTo(byte other) => Byte.CompareTo(other);
 
-    public static FlexiByte FromString(string bits)
+    public static PaddingSuffix FromString(string bits)
     {
         var input = bits?.Trim() ?? string.Empty;
 
@@ -32,6 +32,6 @@ internal readonly struct FlexiByte(byte value, int bitIndex)
             }
         }
 
-        return new FlexiByte(v, bitIdx);
+        return new PaddingSuffix(v, bitIdx);
     }
 }

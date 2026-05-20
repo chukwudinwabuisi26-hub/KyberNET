@@ -11,6 +11,8 @@ public static class MlKem768
     /// <summary>
     /// Generates an ML-KEM-768 key pair
     /// </summary>
+    /// <param name="randomProvider">Optional random provider, uses system default if null</param>
+    /// <returns>A new ML-KEM-768 key pair</returns>
     public static KyberKEMKeyPair GenerateKeyPair(IRandomProvider? randomProvider = null)
         => KyberKeyGenerator.Generate(KyberParameter.MlKem768, randomProvider);
 }

@@ -3,7 +3,7 @@ namespace KyberNET.Hashing;
 internal abstract class AbstractKeccakFunction(int initialCapacity)
     : IKeccakInstance
 {
-    private readonly UniversalDigestor digestor = new(initialCapacity);
+    private readonly AbsorbBuffer digestor = new(initialCapacity);
 
     public abstract KeccakParameter Parameter { get; }
 

@@ -2,9 +2,7 @@ namespace KyberNET.Infrastructure;
 
 using Constants;
 
-/// <summary>
-/// Includes pure integer polynomial helpers. In other words, math for the NTT-domain work
-/// </summary>
+// pure integer polynomial helpers for NTT-domain work
 internal static class PolyMath
 {
     public static void VectorAdd(int[] target, int[] source)
