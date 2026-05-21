@@ -1,7 +1,7 @@
 # KyberNET
 ## _Pure C# implementation of Kyber ML-KEM (NIST FIPS 203)_
 
-[![NuGet](https://img.shields.io/badge/NuGet-pending-lightgrey.svg)](https://www.nuget.org/packages/KyberNET)
+[![NuGet](https://img.shields.io/nuget/v/KyberNET.svg)](https://www.nuget.org/packages/KyberNET)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](https://www.apache.org/licenses/LICENSE-2.0)
 ![.NET](https://img.shields.io/badge/.NET%2010-512BD4?style=for-the-badge&logo=.net&logoColor=white)
 ![C#](https://img.shields.io/badge/C%23-239120?style=for-the-badge&logo=c-sharp&logoColor=white)
@@ -85,8 +85,6 @@ dotnet run --project test/KyberNET.Testing.Benchmark       # BenchmarkDotNet har
 This is a software implementation. The .NET JIT does not guarantee constant-time execution, so side-channel resistance depends on the target platform and runtime version. The library has not undergone a formal third-party security audit. If your threat model includes timing or power-analysis attacks, evaluate accordingly before deploying to production.
 
 ## Installation
-
-> NuGet publication is pending.
 
 ```bash
 dotnet add package KyberNET
