@@ -44,6 +44,12 @@ internal static class KeccakMath
     // 24-round Keccak-f[1600] permutation, in-place
     public static void DirectPermute(long[][] state)
     {
+        var n0 = new long[5];
+        var n1 = new long[5];
+        var n2 = new long[5];
+        var n3 = new long[5];
+        var n4 = new long[5];
+
         for (var i = 0; i < 24; i++)
         {
             var c0 = state[0][0] ^ state[0][1] ^ state[0][2] ^ state[0][3] ^ state[0][4];
@@ -58,50 +64,35 @@ internal static class KeccakMath
             var d3 = c2 ^ RotL(c4, 1);
             var d4 = c3 ^ RotL(c0, 1);
 
-            var n0 = new[]
-            {
-                (state[0][0] ^ d0),
-                RotL(state[3][0] ^ d3, 28),
-                RotL(state[1][0] ^ d1, 1),
-                RotL(state[4][0] ^ d4, 27),
-                RotL(state[2][0] ^ d2, 62)
-            };
+            n0[0] = state[0][0] ^ d0;
+            n0[1] = RotL(state[3][0] ^ d3, 28);
+            n0[2] = RotL(state[1][0] ^ d1, 1);
+            n0[3] = RotL(state[4][0] ^ d4, 27);
+            n0[4] = RotL(state[2][0] ^ d2, 62);
 
-            var n1 = new[]
-            {
-                RotL(state[1][1] ^ d1, 44),
-                RotL(state[4][1] ^ d4, 20),
-                RotL(state[2][1] ^ d2, 6),
-                RotL(state[0][1] ^ d0, 36),
-                RotL(state[3][1] ^ d3, 55)
-            };
+            n1[0] = RotL(state[1][1] ^ d1, 44);
+            n1[1] = RotL(state[4][1] ^ d4, 20);
+            n1[2] = RotL(state[2][1] ^ d2, 6);
+            n1[3] = RotL(state[0][1] ^ d0, 36);
+            n1[4] = RotL(state[3][1] ^ d3, 55);
 
-            var n2 = new[]
-            {
-                RotL(state[2][2] ^ d2, 43),
-                RotL(state[0][2] ^ d0, 3),
-                RotL(state[3][2] ^ d3, 25),
-                RotL(state[1][2] ^ d1, 10),
-                RotL(state[4][2] ^ d4, 39)
-            };
+            n2[0] = RotL(state[2][2] ^ d2, 43);
+            n2[1] = RotL(state[0][2] ^ d0, 3);
+            n2[2] = RotL(state[3][2] ^ d3, 25);
+            n2[3] = RotL(state[1][2] ^ d1, 10);
+            n2[4] = RotL(state[4][2] ^ d4, 39);
 
-            var n3 = new[]
-            {
-                RotL(state[3][3] ^ d3, 21),
-                RotL(state[1][3] ^ d1, 45),
-                RotL(state[4][3] ^ d4, 8),
-                RotL(state[2][3] ^ d2, 15),
-                RotL(state[0][3] ^ d0, 41)
-            };
+            n3[0] = RotL(state[3][3] ^ d3, 21);
+            n3[1] = RotL(state[1][3] ^ d1, 45);
+            n3[2] = RotL(state[4][3] ^ d4, 8);
+            n3[3] = RotL(state[2][3] ^ d2, 15);
+            n3[4] = RotL(state[0][3] ^ d0, 41);
 
-            var n4 = new[]
-            {
-                RotL(state[4][4] ^ d4, 14),
-                RotL(state[2][4] ^ d2, 61),
-                RotL(state[0][4] ^ d0, 18),
-                RotL(state[3][4] ^ d3, 56),
-                RotL(state[1][4] ^ d1, 2)
-            };
+            n4[0] = RotL(state[4][4] ^ d4, 14);
+            n4[1] = RotL(state[2][4] ^ d2, 61);
+            n4[2] = RotL(state[0][4] ^ d0, 18);
+            n4[3] = RotL(state[3][4] ^ d3, 56);
+            n4[4] = RotL(state[1][4] ^ d1, 2);
 
             state[0][0] = n0[0] ^ (~n1[0] & n2[0]) ^ KeccakConstants.ROUND[i];
             state[0][1] = n0[1] ^ (~n1[1] & n2[1]);

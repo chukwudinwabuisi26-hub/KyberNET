@@ -32,11 +32,6 @@ internal static class PkeKeyGenerator
         for (var i = 0; i < k; i++)
         {
             matrix[i] = new int[k][];
-
-            for (var j = 0; j < k; j++)
-            {
-                matrix[i][j] = new int[KyberConstants.N];
-            }
         }
 
         var decryptionKeyBytes = new byte[parameter.DecryptionKeyLength];
