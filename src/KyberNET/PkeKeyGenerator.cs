@@ -18,7 +18,7 @@ internal static class PkeKeyGenerator
 
         var nttSeed = new byte[32];
         var cbdSeed = new byte[32];
-        
+
         Buffer.BlockCopy(seeds, 0, nttSeed, 0, 32);
         Buffer.BlockCopy(seeds, 32, cbdSeed, 0, 32);
 
@@ -28,51 +28,86 @@ internal static class PkeKeyGenerator
         var matrix = new int[k][][];
         var secretVector = new int[k][];
         var noiseVector = new int[k][];
+        int[][]? systemVector = null;
 
         for (var i = 0; i < k; i++)
         {
             matrix[i] = new int[k][];
         }
 
-        var decryptionKeyBytes = new byte[parameter.DecryptionKeyLength];
-
-        for (var i = 0; i < k; i++)
+        try
         {
-            for (var j = 0; j < k; j++)
+            var decryptionKeyBytes = new byte[parameter.DecryptionKeyLength];
+
+            for (var i = 0; i < k; i++)
             {
-                matrix[i][j] = Sampling.SampleNTT(Sampling.Xof(nttSeed, (byte)j, (byte)i));
+                for (var j = 0; j < k; j++)
+                {
+                    matrix[i][j] = Sampling.SampleNTT(Sampling.Xof(nttSeed, (byte)j, (byte)i));
+                }
+
+                secretVector[i] = Sampling.SamplePolyCBD(
+                    parameter.Eta1,
+                    Sampling.Prf(parameter.Eta1, cbdSeed, (byte)i));
+
+                PolyMath.Ntt(secretVector[i]);
+
+                Encoding.ByteEncodeInto(decryptionKeyBytes, i * KyberConstants.ENCODE_SIZE, secretVector[i], 12);
+
+                noiseVector[i] = Sampling.SamplePolyCBD(
+                    parameter.Eta1,
+                    Sampling.Prf(parameter.Eta1, cbdSeed, (byte)(i + k)));
+
+                PolyMath.Ntt(noiseVector[i]);
             }
 
-            secretVector[i] = Sampling.SamplePolyCBD(
-                parameter.Eta1,
-                Sampling.Prf(parameter.Eta1, cbdSeed, (byte)i));
+            Array.Clear(cbdSeed, 0, cbdSeed.Length);
 
-            PolyMath.Ntt(secretVector[i]);
+            systemVector = PolyMath.NttMatrixVectorDot(matrix, secretVector, false);
 
-            Encoding.ByteEncodeInto(decryptionKeyBytes, i * KyberConstants.ENCODE_SIZE, secretVector[i], 12);
+            PolyMath.VectorAdd(systemVector, noiseVector);
 
-            noiseVector[i] = Sampling.SamplePolyCBD(
-                parameter.Eta1,
-                Sampling.Prf(parameter.Eta1, cbdSeed, (byte)(i + k)));
+            var encryptionKeyBytes = new byte[parameter.EncryptionKeyLength - 32];
 
-            PolyMath.Ntt(noiseVector[i]);
+            for (var i = 0; i < k; i++)
+            {
+                Encoding.ByteEncodeInto(encryptionKeyBytes, i * KyberConstants.ENCODE_SIZE, systemVector[i], 12);
+            }
+
+            return new KyberPKEKeyPair(
+                new KyberEncryptionKey(parameter, encryptionKeyBytes, nttSeed),
+                new KyberDecryptionKey(parameter, decryptionKeyBytes));
         }
-
-        Array.Clear(cbdSeed, 0, cbdSeed.Length);
-
-        var systemVector = PolyMath.NttMatrixVectorDot(matrix, secretVector, false);
-
-        PolyMath.VectorAdd(systemVector, noiseVector);
-
-        var encryptionKeyBytes = new byte[parameter.EncryptionKeyLength - 32];
-
-        for (var i = 0; i < k; i++)
+        finally
         {
-            Encoding.ByteEncodeInto(encryptionKeyBytes, i * KyberConstants.ENCODE_SIZE, systemVector[i], 12);
-        }
+            for (var i = 0; i < k; i++)
+            {
+                if (matrix[i] != null)
+                {
+                    for (var j = 0; j < k; j++)
+                    {
+                        if (matrix[i][j] != null)
+                        {
+                            PolyPool.Return(matrix[i][j]);
+                        }
+                    }
+                }
 
-        return new KyberPKEKeyPair(
-            new KyberEncryptionKey(parameter, encryptionKeyBytes, nttSeed),
-            new KyberDecryptionKey(parameter, decryptionKeyBytes));
+                if (secretVector[i] != null)
+                {
+                    PolyPool.Return(secretVector[i]);
+                }
+
+                if (noiseVector[i] != null)
+                {
+                    PolyPool.Return(noiseVector[i]);
+                }
+
+                if (systemVector?[i] != null)
+                {
+                    PolyPool.Return(systemVector[i]);
+                }
+            }
+        }
     }
 }

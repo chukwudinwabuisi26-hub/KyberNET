@@ -79,23 +79,21 @@ internal static class Sampling
     public static Shake128Stream Xof(ReadOnlySpan<byte> seed, byte b1, byte b2)
         => new(seed, b1, b2);
 
-    // uniform sampling according to the spec
+    // uniform sampling according to the spec - caller must return the result via PolyPool.Return
     public static int[] SampleNTT(Shake128Stream stream)
     {
-        var coeffs = new int[KyberConstants.N];
-        Span<byte> triple = stackalloc byte[3];
+        var coeffs = PolyPool.Rent();
 
         var j = 0;
 
         while (j < KyberConstants.N)
         {
-            // pull 3 bytes -> 2x 12-bit candidates
-            triple[0] = stream.Next();
-            triple[1] = stream.Next();
-            triple[2] = stream.Next();
+            var b0 = stream.Next();
+            var b1 = stream.Next();
+            var b2 = stream.Next();
 
-            var d1 = (triple[0] | (triple[1] << 8)) & 0x0FFF;
-            var d2 = ((triple[1] >> 4) | (triple[2] << 4)) & 0x0FFF;
+            var d1 = (b0 | (b1 << 8)) & 0x0FFF;
+            var d2 = ((b1 >> 4) | (b2 << 4)) & 0x0FFF;
 
             if (d1 < KyberConstants.Q)
             {
@@ -111,11 +109,10 @@ internal static class Sampling
         return coeffs;
     }
 
-    // Centered Binomial Distribution sampler
+    // Centered Binomial Distribution sampler - caller must return the result via PolyPool.Return
     public static int[] SamplePolyCBD(int eta, ReadOnlySpan<byte> bytes)
     {
-        var bits = BitOps.BytesToBits(bytes);
-        var f = new int[KyberConstants.N];
+        var f = PolyPool.Rent();
 
         for (var i = 0; i < KyberConstants.N; i++)
         {
@@ -124,8 +121,11 @@ internal static class Sampling
 
             for (var j = 0; j < eta; j++)
             {
-                x += bits[(2 * i * eta) + j].ToInt();
-                y += bits[(2 * i * eta) + eta + j].ToInt();
+                var xBitIndex = (2 * i * eta) + j;
+                x += (bytes[xBitIndex >> 3] >> (xBitIndex & 7)) & 1;
+
+                var yBitIndex = (2 * i * eta) + eta + j;
+                y += (bytes[yBitIndex >> 3] >> (yBitIndex & 7)) & 1;
             }
 
             f[i] = ModMath.ToMontgomeryForm(x - y);

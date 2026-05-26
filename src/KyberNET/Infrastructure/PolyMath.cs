@@ -153,7 +153,7 @@ internal static class PolyMath
         return output;
     }
 
-    // NTT Matrix x vector
+    // NTT Matrix x vector - each result[i] is rented from PolyPool => caller must return them
     public static int[][] NttMatrixVectorDot(int[][][] matrix, int[][] vector, bool isTransposed = false)
     {
         var k = vector.Length;
@@ -161,7 +161,8 @@ internal static class PolyMath
 
         for (var i = 0; i < k; i++)
         {
-            result[i] = new int[KyberConstants.N];
+            result[i] = PolyPool.Rent();
+            Array.Clear(result[i], 0, KyberConstants.N);
 
             for (var j = 0; j < k; j++)
             {

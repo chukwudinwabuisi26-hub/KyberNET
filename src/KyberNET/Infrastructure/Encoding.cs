@@ -1,5 +1,6 @@
 namespace KyberNET.Infrastructure;
 
+using System.Buffers;
 using Constants;
 
 internal static class Encoding
@@ -15,13 +16,36 @@ internal static class Encoding
     public static int[] FastByteDecode(ReadOnlySpan<byte> bytes, int bitSize, int offset = 0, int? length = null)
     {
         var len = length ?? bytes.Length - offset;
-        var result = new int[len * 8 / bitSize];
+        var elementCount = len * 8 / bitSize;
+        var result = elementCount == KyberConstants.N
+            ? PolyPool.Rent()
+            : new int[elementCount];
+
+        FastByteDecodeInto(result, bytes, bitSize, offset, length);
+        
+        return result;
+    }
+
+    public static int[] FastByteDecodeFlat(ReadOnlySpan<byte> bytes, int bitSize)
+    {
+        var elementCount = bytes.Length * 8 / bitSize;
+        var result = ArrayPool<int>.Shared.Rent(elementCount);
+        
+        FastByteDecodeInto(result, bytes, bitSize, 0, null);
+        
+        return result;
+    }
+
+    private static void FastByteDecodeInto(int[] result, ReadOnlySpan<byte> bytes, int bitSize, int offset, int? length)
+    {
+        var len = length ?? bytes.Length - offset;
+        var elementCount = len * 8 / bitSize;
         var lastIndex = offset + len - 1;
         var byteIndex = offset;
         var usableBits = 8;
         var currentByte = bytes[byteIndex] & 0xFF;
 
-        for (var i = 0; i < result.Length; i++)
+        for (var i = 0; i < elementCount; i++)
         {
             var accumulator = 0;
             var ingestedBits = 0;
@@ -46,8 +70,6 @@ internal static class Encoding
 
             result[i] = accumulator;
         }
-
-        return result;
     }
 
     public static void ByteEncodeInto(Span<byte> output, int destIndex, int[] vector, int bitSize)
@@ -99,9 +121,14 @@ internal static class Encoding
         }
     }
 
+    // when input is N_BYTES (32), caller must return the result via PolyPool.Return
     public static int[] ExpandMu(ReadOnlySpan<byte> bytes)
     {
-        var shorts = new int[bytes.Length * 8];
+        var elementCount = bytes.Length * 8;
+        
+        var shorts = elementCount == KyberConstants.N
+            ? PolyPool.Rent()
+            : new int[elementCount];
         var decompressConstant = ModMath.ToMontgomeryForm(KyberConstants.Q_HALF + 1);
 
         for (var i = 0; i < bytes.Length; i++)
@@ -120,6 +147,14 @@ internal static class Encoding
     public static void VectorToMontVector(int[] vector)
     {
         for (var i = 0; i < vector.Length; i++)
+        {
+            vector[i] = ModMath.BarrettReduce(ModMath.ToMontgomeryForm(vector[i]));
+        }
+    }
+
+    public static void VectorToMontVector(int[] vector, int length)
+    {
+        for (var i = 0; i < length; i++)
         {
             vector[i] = ModMath.BarrettReduce(ModMath.ToMontgomeryForm(vector[i]));
         }

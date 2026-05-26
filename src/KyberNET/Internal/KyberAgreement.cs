@@ -1,5 +1,6 @@
 namespace KyberNET.Internal;
 
+using System.Buffers;
 using Constants;
 using Exceptions;
 using Hashing;
@@ -11,128 +12,211 @@ internal static class KyberAgreement
     private static KyberCipherText ToCipherText(KyberEncryptionKey encryptionKey, byte[] plainText, byte[] randomness)
     {
         var parameter = encryptionKey.Parameter;
+        var k = parameter.K;
 
-        var nttKeyVector = new int[parameter.K][];
-        var matrix = new int[parameter.K][][];
-        var randomnessVector = new int[parameter.K][];
-        var noiseVector = new int[parameter.K][];
+        var nttKeyVector = new int[k][];
+        var matrix = new int[k][][];
+        var randomnessVector = new int[k][];
+        var noiseVector = new int[k][];
+        int[]? constantTerm = null;
+        int[]? noiseTerm = null;
+        int[]? mu = null;
+        int[][]? coefficients = null;
 
-        var constantTerm = new int[KyberConstants.N];
-
-        for (var i = 0; i < parameter.K; i++)
+        for (var i = 0; i < k; i++)
         {
-            nttKeyVector[i] = Encoding.FastByteDecode(
-                encryptionKey.KeyBytes,
-                12,
-                i * KyberConstants.ENCODE_SIZE,
-                KyberConstants.ENCODE_SIZE);
+            matrix[i] = new int[k][];
+        }
 
-            Encoding.VectorToMontVector(nttKeyVector[i]);
+        try
+        {
+            constantTerm = PolyPool.Rent();
+            Array.Clear(constantTerm, 0, KyberConstants.N);
 
-            randomnessVector[i] = Sampling.SamplePolyCBD(
-                parameter.Eta1,
-                Sampling.Prf(parameter.Eta1, randomness, (byte)i));
-            
-            PolyMath.Ntt(randomnessVector[i]);
-
-            PolyMath.MultiplyNttsAddInto(constantTerm, randomnessVector[i], nttKeyVector[i]);
-
-            noiseVector[i] = Sampling.SamplePolyCBD(
-                parameter.Eta2,
-                Sampling.Prf(parameter.Eta2, randomness, (byte)(i + parameter.K)));
-
-            matrix[i] = new int[parameter.K][];
-
-            for (var j = 0; j < parameter.K; j++)
+            for (var i = 0; i < k; i++)
             {
-                matrix[i][j] = Sampling.SampleNTT(Sampling.Xof(encryptionKey.NttSeed, (byte)j, (byte)i));
+                nttKeyVector[i] = Encoding.FastByteDecode(
+                    encryptionKey.KeyBytes,
+                    12,
+                    i * KyberConstants.ENCODE_SIZE,
+                    KyberConstants.ENCODE_SIZE);
+
+                Encoding.VectorToMontVector(nttKeyVector[i]);
+
+                randomnessVector[i] = Sampling.SamplePolyCBD(
+                    parameter.Eta1,
+                    Sampling.Prf(parameter.Eta1, randomness, (byte)i));
+
+                PolyMath.Ntt(randomnessVector[i]);
+
+                PolyMath.MultiplyNttsAddInto(constantTerm, randomnessVector[i], nttKeyVector[i]);
+
+                noiseVector[i] = Sampling.SamplePolyCBD(
+                    parameter.Eta2,
+                    Sampling.Prf(parameter.Eta2, randomness, (byte)(i + k)));
+
+                for (var j = 0; j < k; j++)
+                {
+                    matrix[i][j] = Sampling.SampleNTT(Sampling.Xof(encryptionKey.NttSeed, (byte)j, (byte)i));
+                }
+            }
+
+            PolyMath.InverseNtt(constantTerm);
+
+            noiseTerm = Sampling.SamplePolyCBD(
+                parameter.Eta2,
+                Sampling.Prf(parameter.Eta2, randomness, (byte)(k * 2)));
+
+            PolyMath.VectorAdd(constantTerm, noiseTerm);
+
+            mu = Encoding.ExpandMu(plainText);
+
+            PolyMath.VectorAdd(constantTerm, mu);
+
+            var encodedTerms = new byte[KyberConstants.N_BYTES * parameter.Dv];
+            Encoding.CompressAndEncodeInto(encodedTerms, 0, constantTerm, parameter.Dv);
+
+            coefficients = PolyMath.NttMatrixVectorDot(matrix, randomnessVector, true);
+            var encodedCoefficients = new byte[KyberConstants.N_BYTES * (parameter.Du * k)];
+
+            for (var i = 0; i < k; i++)
+            {
+                PolyMath.InverseNtt(coefficients[i]);
+                PolyMath.VectorAdd(coefficients[i], noiseVector[i]);
+
+                Encoding.CompressAndEncodeInto(
+                    encodedCoefficients,
+                    i * KyberConstants.N_BYTES * parameter.Du,
+                    coefficients[i],
+                    parameter.Du);
+            }
+
+            return new KyberCipherText(parameter, encodedCoefficients, encodedTerms);
+        }
+        finally
+        {
+            if (constantTerm != null)
+            {
+                PolyPool.Return(constantTerm);
+            }
+
+            if (noiseTerm != null)
+            {
+                PolyPool.Return(noiseTerm);
+            }
+
+            if (mu != null)
+            {
+                PolyPool.Return(mu);
+            }
+
+            for (var i = 0; i < k; i++)
+            {
+                if (nttKeyVector[i] != null)
+                {
+                    PolyPool.Return(nttKeyVector[i]);
+                }
+
+                if (randomnessVector[i] != null)
+                {
+                    PolyPool.Return(randomnessVector[i]);
+                }
+
+                if (noiseVector[i] != null)
+                {
+                    PolyPool.Return(noiseVector[i]);
+                }
+
+                if (coefficients?[i] != null)
+                {
+                    PolyPool.Return(coefficients[i]);
+                }
+
+                if (matrix[i] != null)
+                {
+                    for (var j = 0; j < k; j++)
+                    {
+                        if (matrix[i][j] != null)
+                        {
+                            PolyPool.Return(matrix[i][j]);
+                        }
+                    }
+                }
             }
         }
-
-        PolyMath.InverseNtt(constantTerm);
-
-        var noiseTerm = Sampling.SamplePolyCBD(
-            parameter.Eta2,
-            Sampling.Prf(parameter.Eta2, randomness, (byte)(parameter.K * 2)));
-
-        PolyMath.VectorAdd(constantTerm, noiseTerm);
-        
-        Array.Clear(noiseTerm, 0, noiseTerm.Length);
-
-        var mu = Encoding.ExpandMu(plainText);
-        
-        PolyMath.VectorAdd(constantTerm, mu);
-        
-        Array.Clear(mu, 0, mu.Length);
-
-        var encodedTerms = new byte[KyberConstants.N_BYTES * parameter.Dv];
-        Encoding.CompressAndEncodeInto(encodedTerms, 0, constantTerm, parameter.Dv);
-
-        var coefficients = PolyMath.NttMatrixVectorDot(matrix, randomnessVector, true);
-        var encodedCoefficients = new byte[KyberConstants.N_BYTES * (parameter.Du * parameter.K)];
-
-        for (var i = 0; i < parameter.K; i++)
-        {
-            PolyMath.InverseNtt(coefficients[i]);
-            PolyMath.VectorAdd(coefficients[i], noiseVector[i]);
-
-            Encoding.CompressAndEncodeInto(
-                encodedCoefficients,
-                i * KyberConstants.N_BYTES * parameter.Du,
-                coefficients[i],
-                parameter.Du);
-
-            Array.Clear(noiseVector[i], 0, noiseVector[i].Length);
-            Array.Clear(randomnessVector[i], 0, randomnessVector[i].Length);
-        }
-
-        return new KyberCipherText(parameter, encodedCoefficients, encodedTerms);
     }
 
     internal static byte[] FromCipherText(KyberDecryptionKey decryptionKey, KyberCipherText cipherText)
     {
         var parameter = cipherText.Parameter;
 
-        var secretVector = Encoding.FastByteDecode(decryptionKey.KeyBytes, 12);
+        var secretVector = Encoding.FastByteDecodeFlat(decryptionKey.KeyBytes, 12);
+        var secretVectorLength = decryptionKey.KeyBytes.Length * 8 / 12;
+        
+        int[]? constantTerms = null;
+        int[]? subtraction = null;
 
-        Encoding.VectorToMontVector(secretVector);
-
-        var constantTerms = Encoding.FastByteDecode(cipherText.EncodedTerms, parameter.Dv);
-
-        Encoding.Decompress(constantTerms, parameter.Dv);
-        Encoding.VectorToMontVector(constantTerms);
-
-        var subtraction = new int[KyberConstants.N];
-
-        for (var i = 0; i < parameter.K; i++)
+        try
         {
-            var coefficients = Encoding.FastByteDecode(
-                cipherText.EncodedCoefficients,
-                parameter.Du,
-                i * KyberConstants.N_BYTES * parameter.Du,
-                KyberConstants.N_BYTES * parameter.Du);
+            Encoding.VectorToMontVector(secretVector, secretVectorLength);
 
-            Encoding.Decompress(coefficients, parameter.Du);
-            Encoding.VectorToMontVector(coefficients);
+            constantTerms = Encoding.FastByteDecode(cipherText.EncodedTerms, parameter.Dv);
 
-            PolyMath.Ntt(coefficients);
+            Encoding.Decompress(constantTerms, parameter.Dv);
+            Encoding.VectorToMontVector(constantTerms);
 
-            PolyMath.MultiplyNttsInto(subtraction, secretVector, coefficients, i * KyberConstants.N);
-            PolyMath.InverseNtt(subtraction);
+            subtraction = PolyPool.Rent();
 
-            for (var j = 0; j < KyberConstants.N; j++)
+            for (var i = 0; i < parameter.K; i++)
             {
-                constantTerms[j] -= subtraction[j];
+                var coefficients = Encoding.FastByteDecode(
+                    cipherText.EncodedCoefficients,
+                    parameter.Du,
+                    i * KyberConstants.N_BYTES * parameter.Du,
+                    KyberConstants.N_BYTES * parameter.Du);
+
+                try
+                {
+                    Encoding.Decompress(coefficients, parameter.Du);
+                    Encoding.VectorToMontVector(coefficients);
+
+                    PolyMath.Ntt(coefficients);
+
+                    PolyMath.MultiplyNttsInto(subtraction, secretVector, coefficients, i * KyberConstants.N);
+                    PolyMath.InverseNtt(subtraction);
+
+                    for (var j = 0; j < KyberConstants.N; j++)
+                    {
+                        constantTerms[j] -= subtraction[j];
+                    }
+                }
+                finally
+                {
+                    PolyPool.Return(coefficients);
+                }
+            }
+
+            var result = new byte[KyberConstants.N_BYTES];
+
+            Encoding.CompressAndEncodeInto(result, 0, constantTerms, 1);
+
+            return result;
+        }
+        finally
+        {
+            Array.Clear(secretVector, 0, secretVectorLength);
+            ArrayPool<int>.Shared.Return(secretVector, clearArray: false);
+
+            if (constantTerms != null)
+            {
+                PolyPool.Return(constantTerms);
+            }
+
+            if (subtraction != null)
+            {
+                PolyPool.Return(subtraction);
             }
         }
-
-        Array.Clear(secretVector, 0, secretVector.Length);
-
-        var result = new byte[KyberConstants.N_BYTES];
-
-        Encoding.CompressAndEncodeInto(result, 0, constantTerms, 1);
-
-        return result;
     }
 
     internal static KyberEncapsulationResult Encapsulate(KyberEncapsulationKey encapsulationKey, byte[] plainText)
