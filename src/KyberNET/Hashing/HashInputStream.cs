@@ -6,7 +6,7 @@ internal sealed class HashInputStream
 
     private PaddingSuffix SUFFIX => PARAMETER.SUFFIX;
 
-    private readonly long[][] state = KeccakHash.NewState();
+    private readonly long[] state = KeccakHash.NewState();
     private readonly KeccakStateBuffer buffer;
 
     private readonly int maxOutputLength;
@@ -34,7 +34,7 @@ internal sealed class HashInputStream
         {
             for (var y = 0; y < 5; y++)
             {
-                state[x][y] ^= KeccakMath.GetLongAt(buffer, x, y, PARAMETER.BYTERATE);
+                state[5 * x + y] ^= KeccakMath.GetLongAt(buffer, x, y, PARAMETER.BYTERATE);
             }
         }
 

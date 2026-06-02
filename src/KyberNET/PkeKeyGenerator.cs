@@ -38,6 +38,9 @@ internal static class PkeKeyGenerator
         try
         {
             var decryptionKeyBytes = new byte[parameter.DecryptionKeyLength];
+            
+            var prfLength = (KyberConstants.N >> 2) * parameter.Eta1;
+            Span<byte> prfBuf = stackalloc byte[prfLength];
 
             for (var i = 0; i < k; i++)
             {
@@ -46,17 +49,15 @@ internal static class PkeKeyGenerator
                     matrix[i][j] = Sampling.SampleNTT(Sampling.Xof(nttSeed, (byte)j, (byte)i));
                 }
 
-                secretVector[i] = Sampling.SamplePolyCBD(
-                    parameter.Eta1,
-                    Sampling.Prf(parameter.Eta1, cbdSeed, (byte)i));
+                Sampling.Prf(parameter.Eta1, cbdSeed, (byte)i, prfBuf);
+                secretVector[i] = Sampling.SamplePolyCBD(parameter.Eta1, prfBuf);
 
                 PolyMath.Ntt(secretVector[i]);
 
                 Encoding.ByteEncodeInto(decryptionKeyBytes, i * KyberConstants.ENCODE_SIZE, secretVector[i], 12);
 
-                noiseVector[i] = Sampling.SamplePolyCBD(
-                    parameter.Eta1,
-                    Sampling.Prf(parameter.Eta1, cbdSeed, (byte)(i + k)));
+                Sampling.Prf(parameter.Eta1, cbdSeed, (byte)(i + k), prfBuf);
+                noiseVector[i] = Sampling.SamplePolyCBD(parameter.Eta1, prfBuf);
 
                 PolyMath.Ntt(noiseVector[i]);
             }

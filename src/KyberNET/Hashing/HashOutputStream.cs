@@ -4,7 +4,7 @@ internal class HashOutputStream
 {
     private KeccakParameter PARAMETER { get; }
 
-    private readonly long[][] state;
+    private readonly long[] state;
     private readonly KeccakStateBuffer stateBuffer;
 
     private readonly bool squeezable;
@@ -34,7 +34,7 @@ internal class HashOutputStream
         KeccakMath.DirectMatrixToBytes(state, stateBuffer);
     }
 
-    internal HashOutputStream(KeccakParameter parameter, long[][] completedState, int maxOutputLength)
+    internal HashOutputStream(KeccakParameter parameter, long[] completedState, int maxOutputLength)
     {
         PARAMETER = parameter;
         state = completedState;

@@ -33,6 +33,11 @@ internal static class KyberAgreement
             constantTerm = PolyPool.Rent();
             Array.Clear(constantTerm, 0, KyberConstants.N);
 
+            var prfLength1 = (KyberConstants.N >> 2) * parameter.Eta1;
+            var prfLength2 = (KyberConstants.N >> 2) * parameter.Eta2;
+            
+            Span<byte> prfBuf = stackalloc byte[Math.Max(prfLength1, prfLength2)];
+
             for (var i = 0; i < k; i++)
             {
                 nttKeyVector[i] = Encoding.FastByteDecode(
@@ -43,17 +48,15 @@ internal static class KyberAgreement
 
                 Encoding.VectorToMontVector(nttKeyVector[i]);
 
-                randomnessVector[i] = Sampling.SamplePolyCBD(
-                    parameter.Eta1,
-                    Sampling.Prf(parameter.Eta1, randomness, (byte)i));
+                Sampling.Prf(parameter.Eta1, randomness, (byte)i, prfBuf[..prfLength1]);
+                randomnessVector[i] = Sampling.SamplePolyCBD(parameter.Eta1, prfBuf[..prfLength1]);
 
                 PolyMath.Ntt(randomnessVector[i]);
 
                 PolyMath.MultiplyNttsAddInto(constantTerm, randomnessVector[i], nttKeyVector[i]);
 
-                noiseVector[i] = Sampling.SamplePolyCBD(
-                    parameter.Eta2,
-                    Sampling.Prf(parameter.Eta2, randomness, (byte)(i + k)));
+                Sampling.Prf(parameter.Eta2, randomness, (byte)(i + k), prfBuf[..prfLength2]);
+                noiseVector[i] = Sampling.SamplePolyCBD(parameter.Eta2, prfBuf[..prfLength2]);
 
                 for (var j = 0; j < k; j++)
                 {
@@ -63,9 +66,8 @@ internal static class KyberAgreement
 
             PolyMath.InverseNtt(constantTerm);
 
-            noiseTerm = Sampling.SamplePolyCBD(
-                parameter.Eta2,
-                Sampling.Prf(parameter.Eta2, randomness, (byte)(k * 2)));
+            Sampling.Prf(parameter.Eta2, randomness, (byte)(k * 2), prfBuf[..prfLength2]);
+            noiseTerm = Sampling.SamplePolyCBD(parameter.Eta2, prfBuf[..prfLength2]);
 
             PolyMath.VectorAdd(constantTerm, noiseTerm);
 
@@ -255,9 +257,11 @@ internal static class KyberAgreement
         sha512.Update(decapsulationKey.Hash);
         var decapsulationHash = sha512.Digest();
 
+        var ctBytes = cipherText.FullBytes;
+
         var shake = new SHAKE256();
         shake.Update(decapsulationKey.RandomSeed);
-        shake.Update(cipherText.FullBytes);
+        shake.Update(ctBytes);
         var secretKeyRejection = shake.Digest();
 
         var secretKeyCandidate = decapsulationHash[..KyberConstants.SECRET_KEY_LENGTH];
@@ -270,7 +274,8 @@ internal static class KyberAgreement
         Array.Clear(recoveredPlainText, 0, recoveredPlainText.Length);
         Array.Clear(decapsulationHash, 0, decapsulationHash.Length);
 
-        var condition = Subtle.Compare(cipherText.FullBytes, regeneratedCipherText.FullBytes);
+        var regeneratedCtBytes = regeneratedCipherText.FullBytes;
+        var condition = Subtle.Compare(ctBytes, regeneratedCtBytes);
         secretKeyCandidate = Subtle.Select(condition, secretKeyCandidate, secretKeyRejection);
 
         Array.Clear(secretKeyRejection, 0, secretKeyRejection.Length);

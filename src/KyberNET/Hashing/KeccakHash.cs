@@ -8,7 +8,7 @@ internal static class KeccakHash
         (byte[][] chunks, int lastChunkUsed) input,
         PaddingSuffix suffix,
         KeccakStateBuffer stateBuffer,
-        long[][] state)
+        long[] state)
     {
         var addAnother = input.lastChunkUsed == parameter.BYTERATE;
         var total = input.chunks.Length + (addAnother ? 1 : 0);
@@ -21,10 +21,8 @@ internal static class KeccakHash
                 : input.chunks[i];
         }
 
-        // pad last chunk at position (addAnother ? 0 : lastChunkUsed)
         KeccakMath.Pad10n1Direct(validated[^1], addAnother ? 0 : input.lastChunkUsed, suffix);
 
-        // absorb each block
         foreach (var block in validated)
         {
             stateBuffer.A = block;
@@ -33,7 +31,7 @@ internal static class KeccakHash
             {
                 for (var y = 0; y < 5; y++)
                 {
-                    state[x][y] ^= KeccakMath.GetLongAt(stateBuffer, x, y, parameter.BYTERATE);
+                    state[5 * x + y] ^= KeccakMath.GetLongAt(stateBuffer, x, y, parameter.BYTERATE);
                 }
             }
 
@@ -76,15 +74,5 @@ internal static class KeccakHash
         return output;
     }
 
-    public static long[][] NewState()
-    {
-        var state = new long[5][];
-
-        for (var i = 0; i < 5; i++)
-        {
-            state[i] = new long[5];
-        }
-
-        return state;
-    }
+    public static long[] NewState() => new long[25];
 }
