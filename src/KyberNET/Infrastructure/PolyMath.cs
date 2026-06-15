@@ -49,6 +49,7 @@ internal static class PolyMath
     {
         var length = KyberConstants.N >> 1;
         var k = 1;
+        var zetas = PrecomputedTables.Zetas.Span;
 
         while (length >= 2)
         {
@@ -57,7 +58,7 @@ internal static class PolyMath
                 for (var j = start; j < start + length; j++)
                 {
                     var t = ModMath.ProductOf(
-                        PrecomputedTables.Zetas.Span[k],
+                        zetas[k],
                         poly[j + length]);
 
                     poly[j + length] = poly[j] - t;
@@ -75,6 +76,7 @@ internal static class PolyMath
     {
         var length = 2;
         var k = (KyberConstants.N >> 1) - 1;
+        var zetas = PrecomputedTables.Zetas.Span;
 
         while (length <= KyberConstants.N >> 1)
         {
@@ -85,7 +87,7 @@ internal static class PolyMath
                     var t = poly[j];
                     poly[j] = t + poly[j + length]; // lazy reduction
                     poly[j + length] = ModMath.ProductOf(
-                        PrecomputedTables.Zetas.Span[k],
+                        zetas[k],
                         poly[j + length] - t);
                 }
 
@@ -104,6 +106,8 @@ internal static class PolyMath
     // NTT Point-wise multiplication
     public static void MultiplyNttsInto(int[] output, int[] ntt1, int[] ntt2, int ntt1Offset = 0)
     {
+        var gammas = PrecomputedTables.Gammas.Span;
+
         for (var i = 0; i < KyberConstants.N >> 1; i++)
         {
             // 4 Montgomery multiplications per pair
@@ -113,7 +117,7 @@ internal static class PolyMath
             var x = ModMath.ProductOf(ntt1[a + ntt1Offset], ntt2[a]);
             var y = ModMath.ProductOf(ntt1[b + ntt1Offset], ntt2[b]);
 
-            output[a] = ModMath.ProductOf(y, PrecomputedTables.Gammas.Span[i]) + x;
+            output[a] = ModMath.ProductOf(y, gammas[i]) + x;
             output[b] = ModMath.ProductOf(
                 ntt1[a + ntt1Offset] + ntt1[b + ntt1Offset],
                 ntt2[a] + ntt2[b]) - x - y;
@@ -122,6 +126,8 @@ internal static class PolyMath
 
     public static void MultiplyNttsAddInto(int[] output, int[] ntt1, int[] ntt2)
     {
+        var gammas = PrecomputedTables.Gammas.Span;
+
         for (var i = 0; i < KyberConstants.N >> 1; i++)
         {
             var a = i << 1;
@@ -130,7 +136,7 @@ internal static class PolyMath
             var x = ModMath.ProductOf(ntt1[a], ntt2[a]);
             var y = ModMath.ProductOf(ntt1[b], ntt2[b]);
 
-            output[a] += ModMath.ProductOf(y, PrecomputedTables.Gammas.Span[i]) + x;
+            output[a] += ModMath.ProductOf(y, gammas[i]) + x;
             output[b] += ModMath.ProductOf(
                 ntt1[a] + ntt1[b],
                 ntt2[a] + ntt2[b]) - x - y;
