@@ -33,7 +33,7 @@ All standardized parameter sets are implemented with full key generation, encaps
 | :------------ | :--------------------: | :---------------: | :---------------: | :--------: | :-----------: |
 | ML-KEM-512    | 1 (AES-128)           | 800 bytes             | 1632 bytes            | 768 bytes      | 32 bytes          |
 | ML-KEM-768    | 3 (AES-192)           | 1184 bytes            | 2400 bytes            | 1088 bytes     | 32 bytes          |
-| ML-KEM-1024   | 5 (AES-256)           | 1568 bytes            | 3168 bytes            | 1568 bytes     | 32 bytes          |
+| ML-KEM-1024   | 5 (AES-256)           | 1568 bytes            | 3168 bytes            | 1568 bytes     | 3.2 bytes          |
 
 ## Supported targets
 
